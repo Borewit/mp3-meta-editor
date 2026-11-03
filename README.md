@@ -18,7 +18,7 @@ This project was built with love for developers who like to keep their tools min
   - Genre  
   - Comment (with language and descriptor support)  
 - 💾 Preserves existing data — just press **Enter** to keep the current value  
-- ⚙️ Uses `music-metadata` for reading and `node-id3` for writing  
+- ⚙️ Uses [`music-metadata`](https://github.com/Borewit/music-metadata) for reading and writing
 - 🧩 Built entirely in **TypeScript**, ready for future expansion
 
 ---
@@ -79,7 +79,7 @@ You’ll be guided step-by-step in the terminal to select your MP3 file and edit
 | Layer | Library |
 |-------|----------|
 | Metadata Reader | [`music-metadata`](https://www.npmjs.com/package/music-metadata) |
-| Metadata Writer | [`node-id3`](https://www.npmjs.com/package/node-id3) |
+| Metadata Writer | [`music-metadata`](https://www.npmjs.com/package/music-metadata) |
 | CLI Prompts | [`prompts`](https://www.npmjs.com/package/prompts) |
 | Language | TypeScript |
 | Runtime | Node.js |
@@ -131,3 +131,14 @@ Feel free to use, modify, and distribute with attribution.
 ---
 
 > _"For those who love clean code and good music."_ 🎶
+
+### Tag writing
+
+Requires Node.js 22 or newer.
+The reader and writer both use [`music-metadata`](https://github.com/Borewit/music-metadata).
+
+Tags are written as ID3v2.4.
+Existing ID3v2.4 tags are updated in place, keeping the fields you did not edit.
+Legacy ID3v1, ID3v2.2 and ID3v2.3 tags are converted to a single ID3v2.4 tag; frames without a common metadata equivalent may be dropped in that conversion.
+Blank CLI answers retain existing fields, except the year, which falls back to the current year; they do not delete tags.
+Write failures exit with status 1.

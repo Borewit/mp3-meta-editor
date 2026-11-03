@@ -2,7 +2,6 @@ import fs from "fs";
 import path from "path";
 import prompts from "prompts";
 import { readMetadata, writeTags, TagInput } from "./tagger";
-import NodeID3 from "node-id3";
 
 function norm(v: unknown): string {
     if (v == null) return "";
@@ -78,7 +77,7 @@ async function main() {
         { type: "text", name: "artist", message: "Artist (sanatçı):", initial: norm(before.artist) },
         { type: "text", name: "album", message: "Album:", initial: norm(before.album) },
         { type: "text", name: "year", message: "Year (örn: 2025):", initial: norm(before.year) || currentYear },
-        { type: "text", name: "genre", message: "Genre (tür):", initial: norm(before.genre) },
+        { type: "text", name: "genre", message: "Genre (tür):", initial: norm(before.genres) },
     ]);
 
     const payload: TagInput = {};
@@ -107,11 +106,8 @@ async function main() {
         process.exit(0);
     }
 
-    const ok = writeTags(file, payload);
+    const ok = await writeTags(file, payload);
     console.log(ok ? "✅ Meta veriler güncellendi." : "❌ Yazım başarısız.");
-
-    const raw = NodeID3.read(file);
-    console.log("\n🧾 ID3 (node-id3) raw yorum:", raw.comment);
 
     try {
         const after = await readMetadata(file);

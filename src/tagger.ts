@@ -1,7 +1,5 @@
 import fs from "fs";
 import path from "path";
-import mm from "music-metadata";
-import NodeID3, { Tags } from "node-id3";
 
 export type TagInput = {
     title?: string;
@@ -13,38 +11,49 @@ export type TagInput = {
 };
 
 export async function readMetadata(filePath: string) {
-    const meta = await mm.parseFile(filePath);
+    const { parseFile } = await import("music-metadata");
+    const meta = await parseFile(filePath);
     return meta.common;
 }
 
-export function writeTags(filePath: string, input: TagInput): boolean {
-    const tags: Tags = {};
+export async function writeTags(filePath: string, input: TagInput): Promise<boolean> {
+    const { MediaFile } = await import("music-metadata");
+    const file = await MediaFile.open(filePath);
+    const common = file.metadata.common;
 
-    if (input.title) tags.title = String(input.title);
-    if (input.artist) tags.artist = String(input.artist);
-    if (input.album) tags.album = String(input.album);
-    if (input.year) tags.year = String(input.year);
-    if (input.genre) tags.genre = String(input.genre);
+    if (input.title) common.title = String(input.title);
+    if (input.artist && String(input.artist) !== common.artist) {
+        common.artist = String(input.artist);
+        if (common.artists) common.artists = [common.artist];
+    }
+    if (input.album) common.album = String(input.album);
+    if (input.year && String(input.year) !== String(common.year ?? "")) {
+        // Keep a full release date when the year is unchanged.
+        common.date = String(input.year);
+        common.year = Number(input.year) || undefined;
+    }
+    if (input.genre && String(input.genre) !== (common.genres ?? []).join(", ")) {
+        common.genres = [String(input.genre)];
+    }
 
     if (input.coverPath) {
         const abs = path.resolve(input.coverPath);
         if (fs.existsSync(abs)) {
             const buf = fs.readFileSync(abs);
-            tags.image = {
-                mime: abs.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg",
-                type: { id: 3, name: "front cover" },
+            common.picture = [{
+                format: abs.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg",
+                type: "Cover (front)",
                 description: "Cover",
-                imageBuffer: buf
-            };
+                data: buf
+            }];
         } else {
             console.warn(`⚠️ Kapak bulunamadı: ${abs}`);
         }
     }
 
-    const result = NodeID3.update(tags, filePath);
-    if (result instanceof Error) {
-        console.error("❌ Tag yazılırken hata:", result.message);
-        return false;
-    }
-    return result;
+    // Legacy ID3v2.2/v2.3 or ID3v1-only tags are rewritten as a single ID3v2.4 tag.
+    const tagTypes = file.metadata.format.tagTypes ?? [];
+    const legacy = !tagTypes.includes("ID3v2.4") && tagTypes.some(t => /^ID3v(1|2\.[23])$/.test(t));
+    await file.save({ replaceId3: legacy });
+    return true;
 }
